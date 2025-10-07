@@ -135,7 +135,7 @@ if __name__ == "__main__":
         logger.info(f"Debug mode: {debug_mode}")
 
         api = PrinterApi()
-        logger.info("Printer API initialized")
+        logger.info("Printer API initialized")        
 
         # Create and launch pywebview window
         window = webview.create_window(
@@ -147,7 +147,7 @@ if __name__ == "__main__":
         )
         logger.info("Window created, starting webview")
 
-        webview.start(debug=debug_mode)
+        webview.start(debug=debug_mode, private_mode=False)
     except Exception as e:
         logging.error(f"Application error: {str(e)}", exc_info=True)
         # Use sys.stdin.readline() instead of input() for PyInstaller compatibility
