@@ -47,11 +47,11 @@ exe = EXE(
     upx=True,                   # ✅ compress the output to reduce size
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=True,              # ✅ hide the console window (GUI only)
+    console=False,              # ✅ hide the console window (GUI only)
     icon='app.ico',            # ✅ your app icon
     company_name='Posterita Ltd',
-    product_name='Posterita Printer Utility',
-    description='Posterita POS Printer Utility using pywebview',
+    product_name='Posterita Client',
+    description='Posterita POS Client using pywebview',
 )
 
 coll = COLLECT(
@@ -62,5 +62,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='PosteritaPrinterUtility'
+    name='PosteritaPOSClient'
 )

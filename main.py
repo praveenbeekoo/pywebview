@@ -26,10 +26,11 @@ def resource_path(relative_path: str) -> str:
     return full_path
 
 
-def load_config(path="config.properties") -> str:
+def load_config(path="config.properties") -> tuple[str, bool]:
     """
-    Load web.url from a .properties file.
+    Load web.url and debug from a .properties file.
     Supports simple key=value format without sections.
+    Returns tuple of (url, debug_mode)
     """
     logging.info(f"Loading configuration from: {path}")
     config_path = resource_path(path)
@@ -52,9 +53,13 @@ def load_config(path="config.properties") -> str:
         if not web_url:
             logging.error("Missing required 'web.url' entry in config file")
             raise ValueError("Missing 'web.url' entry in config.properties")
+        
+        # Parse debug parameter - default to False if not specified
+        debug_str = config["DEFAULT"].get("debug", "False").strip().lower()
+        debug_mode = debug_str in ("true", "1", "yes", "on")
             
-        logging.info(f"Configuration loaded successfully. URL: {web_url[:30]}...")  # Log only first part of URL for privacy
-        return web_url
+        logging.info(f"Configuration loaded successfully. URL: {web_url[:30]}..., Debug: {debug_mode}")
+        return web_url, debug_mode
         
     except (configparser.Error, IOError) as e:
         logging.error(f"Error parsing configuration file: {str(e)}", exc_info=True)
@@ -106,23 +111,25 @@ if __name__ == "__main__":
         logger = setup_logging()
         logger.info("Starting Posterita Printer Utility")
 
-        # Load URL from config.properties
-        url = load_config()
+        # Load URL and debug setting from config.properties
+        url, debug_mode = load_config()
         logger.info(f"Loading Web URL: {url}")
+        logger.info(f"Debug mode: {debug_mode}")
 
         api = PrinterApi()
         logger.info("Printer API initialized")
 
         # Create and launch pywebview window
         window = webview.create_window(
-            "Posterita Printer Utility",
+            "Posterita POS Client",
             url,
             js_api=api,
-            text_select=True  # Allow text selection
+            text_select=True,  # Allow text selection
+            confirm_close=True  # Show confirmation dialog before closing
         )
         logger.info("Window created, starting webview")
 
-        webview.start(debug=True)
+        webview.start(debug=debug_mode)
     except Exception as e:
         logging.error(f"Application error: {str(e)}", exc_info=True)
         # Use sys.stdin.readline() instead of input() for PyInstaller compatibility

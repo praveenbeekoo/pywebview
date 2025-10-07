@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Printer Utility</title>
+</head>
+<body>
+  <h2>Printer List</h2>
+  <select id="printers"></select><br><br>
+
+  <textarea id="textData" rows="10" cols="50" placeholder="Enter your receipt text..."></textarea><br><br>
+
+  <button onclick="sendToPrinter()">Print Receipt</button>
+
+  <p id="result"></p>
+
+  <script>
+    async function loadPrinters() {
+      const data = await window.pywebview.api.list_printers();
+      const select = document.getElementById("printers");
+
+      data.printers.forEach(printer => {
+        const option = document.createElement("option");
+        option.value = printer;
+        option.textContent = printer;
+        if (printer === data.default) {
+          option.selected = true;  // ✅ preselect default
+        }
+        select.appendChild(option);
+      });
+    }
+
+    async function sendToPrinter() {
+      const printer = document.getElementById("printers").value;
+      const text = document.getElementById("textData").value;
+      const result = await window.pywebview.api.print_text(printer, text);
+      document.getElementById("result").textContent = result.message;
+    }
+
+    window.addEventListener('pywebviewready', function() {
+      loadPrinters();
+    });
+  </script>
+</body>
+</html>
