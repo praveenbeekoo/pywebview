@@ -17,7 +17,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
-        ('config.properties', '.'),  # ✅ include your config file
+        # ('config.properties', '.'),  # ❌ Don't bundle - read from exe directory instead
         ('app.ico', '.'),           # ✅ include your app icon
     ],
     hiddenimports=[

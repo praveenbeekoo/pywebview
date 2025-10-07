@@ -13,10 +13,17 @@ from logger_config import setup_logging
 def resource_path(relative_path: str) -> str:
     """
     Get absolute path to resource, works for both development and PyInstaller builds.
+    For config files, always look in the directory where the .exe is located.
     """
     if hasattr(sys, "_MEIPASS"):  # When running as a PyInstaller .exe
-        base_path = sys._MEIPASS
-        logging.debug(f"Running from PyInstaller bundle. Base path: {base_path}")
+        if relative_path == "config.properties":
+            # For config file, use the directory where the .exe is located
+            base_path = os.path.dirname(sys.executable)
+            logging.debug(f"Running from PyInstaller bundle. Looking for config in exe directory: {base_path}")
+        else:
+            # For other resources, use the bundled path
+            base_path = sys._MEIPASS
+            logging.debug(f"Running from PyInstaller bundle. Base path: {base_path}")
     else:
         base_path = os.path.abspath(".")
         logging.debug(f"Running in development mode. Base path: {base_path}")
@@ -34,31 +41,42 @@ def load_config(path="config.properties") -> tuple[str, bool]:
     """
     logging.info(f"Loading configuration from: {path}")
     config_path = resource_path(path)
-    logging.debug(f"Resolved config path: {config_path}")
+    logging.info(f"Resolved config path: {config_path}")
     
     if not os.path.exists(config_path):
         logging.error(f"Configuration file not found: {config_path}")
         raise FileNotFoundError(f"Config file not found: {config_path}")
 
+    # Log file modification time for debugging
+    import time
+    mod_time = os.path.getmtime(config_path)
+    logging.info(f"Config file last modified: {time.ctime(mod_time)}")
+
     try:
         config = configparser.ConfigParser()
         config.optionxform = str  # preserve case sensitivity
         
-        logging.debug("Reading configuration file")
+        logging.info("Reading configuration file...")
         with open(config_path, "r", encoding="utf-8") as f:
-            content = "[DEFAULT]\n" + f.read()
+            raw_content = f.read()
+            logging.info(f"Raw config content: {raw_content}")
+            content = "[DEFAULT]\n" + raw_content
         config.read_string(content)
         
         web_url = config["DEFAULT"].get("web.url", "").strip()
+        debug_str = config["DEFAULT"].get("debug", "False").strip()
+        
+        logging.info(f"Raw web.url value: '{web_url}'")
+        logging.info(f"Raw debug value: '{debug_str}'")
+        
         if not web_url:
             logging.error("Missing required 'web.url' entry in config file")
             raise ValueError("Missing 'web.url' entry in config.properties")
         
         # Parse debug parameter - default to False if not specified
-        debug_str = config["DEFAULT"].get("debug", "False").strip().lower()
-        debug_mode = debug_str in ("true", "1", "yes", "on")
+        debug_mode = debug_str.lower() in ("true", "1", "yes", "on")
             
-        logging.info(f"Configuration loaded successfully. URL: {web_url[:30]}..., Debug: {debug_mode}")
+        logging.info(f"Configuration loaded successfully. URL: {web_url}, Debug: {debug_mode}")
         return web_url, debug_mode
         
     except (configparser.Error, IOError) as e:
